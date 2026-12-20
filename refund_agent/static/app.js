@@ -1,0 +1,12 @@
+const $=id=>document.getElementById(id);let pendingOrder=null;
+async function api(path,data){const response=await fetch(path,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data),credentials:'same-origin'});const result=await response.json();if(!response.ok){if(response.status===401)showSignedOut();throw Error(typeof result.detail==='string'?result.detail:'Please check your input.');}return result;}
+function showSignedOut(){$('login').hidden=false;$('portal').hidden=true;$('answer').textContent='';$('eligibility').textContent='';$('confirm').hidden=true;pendingOrder=null;}
+async function refresh(){try{const me=await api('/api/me');$('identity').textContent='Signed in Â· '+me.customer_id;$('login').hidden=true;$('portal').hidden=false;}catch(e){showSignedOut();}}
+async function busy(form,work){const buttons=form.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);$('status').textContent='';try{await work();}catch(e){$('status').textContent=e.message;}finally{buttons.forEach(b=>b.disabled=false);}}
+$('signin').onsubmit=e=>{e.preventDefault();busy(e.target,async()=>{const f=new FormData(e.target);try{await api('/api/login',Object.fromEntries(f));await refresh();}finally{e.target.password.value='';}});};
+$('logout').onclick=()=>busy($('portal'),async()=>{await api('/api/logout',{});showSignedOut();});
+$('chat').onsubmit=e=>{e.preventDefault();busy(e.target,async()=>{$('answer').textContent='Checkingâ€¦';const r=await api('/api/chat',{message:e.target.message.value});$('answer').textContent=r.reply;});};
+$('check').order_id.oninput=()=>{pendingOrder=null;$('confirm').hidden=true;$('eligibility').textContent='';};
+$('check').onsubmit=e=>{e.preventDefault();busy(e.target,async()=>{pendingOrder=null;$('confirm').hidden=true;const order=e.target.order_id.value.trim();const r=await api('/api/eligibility',{order_id:order});$('eligibility').textContent=r.reason||r.message;if(r.eligible&&e.target.order_id.value.trim()===order){pendingOrder=order;$('confirm').textContent='Confirm request for '+order;$('confirm').hidden=false;}});};
+$('confirm').onclick=()=>busy($('portal'),async()=>{if(!pendingOrder)return;const order=pendingOrder;pendingOrder=null;$('confirm').hidden=true;const r=await api('/api/refunds/confirm',{order_id:order});$('eligibility').textContent=r.message+(r.refund_id?' Reference: '+r.refund_id:'');});
+refresh();

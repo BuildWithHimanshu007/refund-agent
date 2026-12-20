@@ -18,7 +18,7 @@ from .adk_tools import (
 
 root_agent = Agent(
     name="refund_agent",
-    model=os.getenv("GEMINI_MODEL", "gemini-2.5-flash"),
+    model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 
     description="An e-commerce customer refund assistant.",
 
@@ -59,3 +59,4 @@ root_agent = Agent(
         get_refund_status
     ]
 )
+
